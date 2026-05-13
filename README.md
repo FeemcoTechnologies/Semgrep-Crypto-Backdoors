@@ -60,25 +60,7 @@ User chooses a PIN (e.g., 6 digits).
 
 A key-encryption key (KEK) is derived from the PIN using a KDF:
 
-𝐾
-𝐸
-𝐾
-=
-𝐾
-𝐷
-𝐹
-(
-𝑃
-𝐼
-𝑁
-,
-𝑠
-𝑎
-𝑙
-𝑡
-,
-work factor
-)
+𝐾 𝐸 𝐾 = 𝐾 𝐷 𝐹 ( 𝑃 𝐼 𝑁 , 𝑠 𝑎 𝑙 𝑡 , work factor )
 The E2EE private keys are encrypted with this KEK and stored server-side.
 
 Recovery:
