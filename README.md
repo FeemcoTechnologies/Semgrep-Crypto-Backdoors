@@ -1,6 +1,6 @@
 # What is this?
 
-I wanted to make a way to detect not just normal coding backdoors and bugs like you'd find for wp scanners, instead I'm trying to find ways to identify more hidden backdoors. Seem my conversation with AI in the idea section. I want this to be useful so please help wherever possible to add additional detections or tighten the ones that are present. As of this creation, this is mostly aislop, contributions needed.
+I wanted to make a way to detect not just normal coding backdoors and bugs like you'd find for wp scanners, instead I'm trying to find ways to identify more hidden backdoors. See my conversation with AI in the idea section. I want this to be useful so please help wherever possible to add additional detections or tighten the ones that are present. As of this creation, this is mostly aislop, contributions needed.
 
 # The idea
 
