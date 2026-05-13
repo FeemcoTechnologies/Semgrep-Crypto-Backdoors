@@ -1,0 +1,97 @@
+rules:
+  ###########################################################################
+  # CRYPTO ASSETS
+  ###########################################################################
+
+  - id: go-hardcoded-key
+    message: "Hardcoded crypto key or secret"
+    severity: ERROR
+    languages: [go]
+    patterns:
+      - pattern: |
+          $KEY := "$VALUE"
+      - pattern-regex: "(?i)(key|secret|token|jwt|hmac)"
+
+  - id: go-env-key
+    message: "Crypto key loaded from environment"
+    severity: WARNING
+    languages: [go]
+    patterns:
+      - pattern: |
+          $KEY := os.Getenv($NAME)
+      - pattern-regex: "(?i)(KEY|SECRET|TOKEN|JWT|HMAC)"
+
+  ###########################################################################
+  # KDF / PASSWORD / PIN
+  ###########################################################################
+
+  - id: go-weak-kdf
+    message: "Weak PBKDF2 iteration count"
+    severity: WARNING
+    languages: [go]
+    patterns:
+      - pattern: |
+          pbkdf2.Key($PWD, $SALT, $ITER, $LEN, $HASH)
+      - metavariable-comparison:
+          metavariable: $ITER
+          comparison: $ITER < 100000
+
+  - id: go-pin-derived-key
+    message: "Key derived from likely low-entropy PIN"
+    severity: ERROR
+    languages: [go]
+    patterns:
+      - pattern: |
+          pbkdf2.Key($PIN, $SALT, $ITER, $LEN, $HASH)
+      - pattern-regex: "(?i)(pin|code|otp|recovery)"
+
+  ###########################################################################
+  # CAPABILITIES
+  ###########################################################################
+
+  - id: go-logging-sensitive
+    message: "Logging sensitive data"
+    severity: WARNING
+    languages: [go]
+    patterns:
+      - pattern: |
+          log.Println($DATA)
+      - pattern-regex: "(?i)(password|secret|token|key|plaintext|decrypted)"
+
+  - id: go-breakglass-flag
+    message: "Environment flag may disable encryption"
+    severity: ERROR
+    languages: [go]
+    patterns:
+      - pattern: |
+          if os.Getenv($FLAG) != "" {
+              $BODY
+          }
+      - pattern-regex: "(?i)(DISABLE_ENCRYPTION|BYPASS_E2EE|PLAINTEXT_MODE|DEBUG_DECRYPT)"
+
+  - id: go-debug-endpoint
+    message: "Debug/admin endpoint may expose decrypted data"
+    severity: WARNING
+    languages: [go]
+    patterns:
+      - pattern: |
+          http.HandleFunc($ROUTE, func(w http.ResponseWriter, r *http.Request) {
+              if $COND {
+                  $BODY
+              }
+          })
+      - pattern-regex: "(?i)(debug|admin|support|internal|dump)"
+
+  ###########################################################################
+  # JOINS
+  ###########################################################################
+
+  - id: go-decrypt-then-log
+    message: "Decrypted plaintext logged — backdoor"
+    severity: CRITICAL
+    languages: [go]
+    patterns:
+      - pattern-inside: |
+          $PLAINTEXT := $DECRYPT($CIPHERTEXT, ...)
+          log.Println($PLAINTEXT)
+      - pattern-regex: "(?i)(decrypt|aes|cipher)"

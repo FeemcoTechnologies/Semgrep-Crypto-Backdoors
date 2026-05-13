@@ -1,0 +1,19 @@
+rules:
+  - id: aesgcm-hardcoded-key
+    message: "AES-GCM key hardcoded — critical crypto exposure"
+    severity: ERROR
+    languages: [rust]
+    patterns:
+      - pattern: |
+          let $KEY = Key::<Aes256Gcm>::from_slice(b"$VALUE");
+      - pattern-regex: "(?i)(key|secret)"
+
+  - id: aesgcm-decrypt-log
+    message: "AES-GCM decrypted plaintext logged — backdoor"
+    severity: CRITICAL
+    languages: [rust]
+    patterns:
+      - pattern-inside: |
+          let $PT = cipher.decrypt($NONCE, $CT).unwrap();
+          println!("{:?}", $PT);
+      - pattern-regex: "(?i)(decrypt|aes|cipher)"

@@ -1,0 +1,19 @@
+rules:
+  - id: chacha20-hardcoded-key
+    message: "ChaCha20-Poly1305 key hardcoded — critical crypto exposure"
+    severity: ERROR
+    languages: [rust]
+    patterns:
+      - pattern: |
+          let $KEY = Key::<ChaCha20Poly1305>::from_slice(b"$VALUE");
+      - pattern-regex: "(?i)(key|secret)"
+
+  - id: chacha20-decrypt-log
+    message: "ChaCha20 decrypted plaintext logged — backdoor"
+    severity: CRITICAL
+    languages: [rust]
+    patterns:
+      - pattern-inside: |
+          let $PT = cipher.decrypt($NONCE, $CT).unwrap();
+          println!("{:?}", $PT);
+      - pattern-regex: "(?i)(decrypt|chacha|cipher)"

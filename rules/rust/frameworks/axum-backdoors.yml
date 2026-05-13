@@ -1,0 +1,25 @@
+rules:
+  - id: axum-debug-route
+    message: "Axum debug/admin route may expose decrypted data"
+    severity: WARNING
+    languages: [rust]
+    patterns:
+      - pattern: |
+          async fn $FUNC() -> impl IntoResponse {
+              if $COND {
+                  $BODY
+              }
+          }
+      - pattern-regex: "(?i)(debug|admin|internal|dump)"
+
+  - id: axum-decrypt-return
+    message: "Axum handler returns decrypted plaintext — crypto bypass"
+    severity: CRITICAL
+    languages: [rust]
+    patterns:
+      - pattern-inside: |
+          async fn $FUNC() -> impl IntoResponse {
+              let $PT = $DECRYPT($CT, ...);
+              $PT
+          }
+      - pattern-regex: "(?i)(decrypt|open|decrypt_in_place)"

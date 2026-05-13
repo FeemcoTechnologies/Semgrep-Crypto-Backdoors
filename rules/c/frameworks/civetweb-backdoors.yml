@@ -1,0 +1,12 @@
+rules:
+  - id: civetweb-debug-handler
+    message: "CivetWeb handler returns decrypted plaintext"
+    severity: CRITICAL
+    languages: [c, cpp]
+    patterns:
+      - pattern-inside: |
+          int $FUNC(struct mg_connection *conn, void *cbdata) {
+              $PT = $DECRYPT($CT, ...);
+              mg_printf(conn, "%s", $PT);
+          }
+      - pattern-regex: "(?i)(decrypt|aes|cipher)"

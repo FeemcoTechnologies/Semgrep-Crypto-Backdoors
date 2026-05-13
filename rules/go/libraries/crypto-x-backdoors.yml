@@ -1,0 +1,19 @@
+rules:
+  - id: go-aes-hardcoded-key
+    message: "Hardcoded AES key — critical crypto exposure"
+    severity: ERROR
+    languages: [go]
+    patterns:
+      - pattern: |
+          key := []byte("$VALUE")
+      - pattern-regex: "(?i)(key|secret)"
+
+  - id: go-aes-decrypt-log
+    message: "AES decrypted plaintext logged — backdoor"
+    severity: CRITICAL
+    languages: [go]
+    patterns:
+      - pattern-inside: |
+          $PT := $DECRYPT($CT, $KEY)
+          log.Println($PT)
+      - pattern-regex: "(?i)(decrypt|aes|cipher)"

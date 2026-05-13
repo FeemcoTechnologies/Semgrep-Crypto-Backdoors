@@ -1,0 +1,19 @@
+rules:
+  - id: gosodium-hardcoded-key
+    message: "Go-sodium key hardcoded — critical crypto exposure"
+    severity: ERROR
+    languages: [go]
+    patterns:
+      - pattern: |
+          key := []byte("$VALUE")
+      - pattern-regex: "(?i)(key|secret)"
+
+  - id: gosodium-decrypt-log
+    message: "Go-sodium decrypted plaintext logged — backdoor"
+    severity: CRITICAL
+    languages: [go]
+    patterns:
+      - pattern-inside: |
+          pt, _ := secretbox.Open(nil, $CT, $NONCE, $KEY)
+          log.Println(pt)
+      - pattern-regex: "(?i)(secretbox|decrypt)"

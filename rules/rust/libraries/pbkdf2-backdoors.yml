@@ -1,0 +1,20 @@
+rules:
+  - id: pbkdf2-weak-params
+    message: "PBKDF2 iteration count too low"
+    severity: WARNING
+    languages: [rust]
+    patterns:
+      - pattern: |
+          pbkdf2::derive($ALG, $ITER, $SALT, $PWD.as_bytes(), &mut $OUT);
+      - metavariable-comparison:
+          metavariable: $ITER
+          comparison: $ITER < 100000
+
+  - id: pbkdf2-pin-derived-key
+    message: "PBKDF2 key derived from likely low-entropy PIN"
+    severity: ERROR
+    languages: [rust]
+    patterns:
+      - pattern: |
+          pbkdf2::derive($ALG, $ITER, $SALT, $PIN.as_bytes(), &mut $OUT);
+      - pattern-regex: "(?i)(pin|code|otp|recovery)"

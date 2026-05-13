@@ -1,0 +1,20 @@
+rules:
+  - id: cryptography-fernet-hardcoded-key
+    message: "Hardcoded Fernet key — critical crypto asset exposure"
+    severity: ERROR
+    languages: [python]
+    patterns:
+      - pattern: |
+          Fernet("$KEY")
+      - pattern-regex: "(?i)(key|secret)"
+
+  - id: cryptography-aesgcm-nonce-reuse
+    message: "AESGCM nonce reuse — catastrophic crypto failure"
+    severity: CRITICAL
+    languages: [python]
+    patterns:
+      - pattern: |
+          aesgcm.encrypt($NONCE, $PT, ...)
+      - pattern-inside: |
+          $NONCE = $VALUE
+      - pattern-regex: "(?i)(nonce|iv)"

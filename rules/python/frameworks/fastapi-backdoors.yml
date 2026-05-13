@@ -1,0 +1,33 @@
+rules:
+  - id: fastapi-debug-route
+    message: "FastAPI debug/admin route may expose decrypted data"
+    severity: WARNING
+    languages: [python]
+    patterns:
+      - pattern: |
+          @app.get($ROUTE)
+          async def $FUNC():
+              if $COND:
+                  return $BODY
+      - pattern-regex: "(?i)(debug|admin|internal|dump)"
+
+  - id: fastapi-decrypt-return
+    message: "FastAPI route returns decrypted plaintext — crypto bypass"
+    severity: CRITICAL
+    languages: [python]
+    patterns:
+      - pattern-inside: |
+          @app.get($ROUTE)
+          async def $FUNC():
+              $PT = $DECRYPT($CT, ...)
+              return $PT
+      - pattern-regex: "(?i)(decrypt|aes|cipher)"
+
+  - id: fastapi-logging-sensitive
+    message: "FastAPI logs sensitive data via print/logging"
+    severity: WARNING
+    languages: [python]
+    patterns:
+      - pattern: |
+          print($DATA)
+      - pattern-regex: "(?i)(password|secret|token|key|plaintext|decrypted)"

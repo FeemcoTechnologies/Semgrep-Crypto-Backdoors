@@ -1,0 +1,17 @@
+rules:
+  - id: pyjwt-hardcoded-secret
+    message: "Hardcoded JWT signing secret"
+    severity: ERROR
+    languages: [python]
+    patterns:
+      - pattern: |
+          jwt.encode($PAYLOAD, "$SECRET", ...)
+      - pattern-regex: "(?i)(secret|key|token)"
+
+  - id: pyjwt-no-verification
+    message: "JWT verification disabled — authentication bypass"
+    severity: CRITICAL
+    languages: [python]
+    patterns:
+      - pattern: |
+          jwt.decode($TOKEN, options={"verify_signature": False})

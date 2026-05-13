@@ -1,0 +1,18 @@
+rules:
+  - id: argon2-weak-params
+    message: "Argon2 used with weak parameters — offline brute-force feasible"
+    severity: WARNING
+    languages: [rust]
+    patterns:
+      - pattern: |
+          let $OUT = argon2::hash_raw($PWD, $SALT, $CONFIG).unwrap();
+      - pattern-regex: "(?i)(argon2)"
+
+  - id: argon2-pin-derived-key
+    message: "Argon2 key derived from likely low-entropy PIN"
+    severity: ERROR
+    languages: [rust]
+    patterns:
+      - pattern: |
+          let $OUT = argon2::hash_raw($PIN, $SALT, $CONFIG).unwrap();
+      - pattern-regex: "(?i)(pin|code|otp|recovery)"

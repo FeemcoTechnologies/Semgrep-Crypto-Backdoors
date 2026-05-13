@@ -1,0 +1,25 @@
+rules:
+  - id: express-debug-route
+    message: "Express debug/admin route may expose decrypted data"
+    severity: WARNING
+    languages: [javascript, typescript]
+    patterns:
+      - pattern: |
+          app.get($ROUTE, (req, res) => {
+            if ($COND) {
+              $BODY
+            }
+          })
+      - pattern-regex: "(?i)(debug|admin|internal|dump)"
+
+  - id: express-return-plaintext
+    message: "Express route returns decrypted plaintext — crypto bypass"
+    severity: CRITICAL
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-inside: |
+          app.get($ROUTE, (req, res) => {
+            const $PT = $DECRYPT($CT, ...);
+            res.send($PT);
+          })
+      - pattern-regex: "(?i)(decrypt|decipher)"

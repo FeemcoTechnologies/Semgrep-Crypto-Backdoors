@@ -1,0 +1,104 @@
+rules:
+  ###########################################################################
+  # CRYPTO ASSETS
+  ###########################################################################
+
+  - id: py-crypto-key-literal
+    message: "Hardcoded crypto key or secret"
+    severity: ERROR
+    languages: [python]
+    patterns:
+      - pattern: |
+          $KEY = "$VALUE"
+      - pattern-regex: "(?i)(key|secret|token|jwt|hmac)"
+
+  - id: py-crypto-key-bytes
+    message: "Hardcoded crypto key (bytes)"
+    severity: ERROR
+    languages: [python]
+    patterns:
+      - pattern: |
+          $KEY = b"$VALUE"
+      - pattern-regex: "(?i)(key|secret|token|jwt|hmac)"
+
+  - id: py-crypto-env-key
+    message: "Crypto key loaded from environment"
+    severity: WARNING
+    languages: [python]
+    patterns:
+      - pattern: |
+          $KEY = os.environ[$NAME]
+      - pattern-regex: "(?i)(KEY|SECRET|TOKEN|JWT|HMAC)"
+
+  ###########################################################################
+  # KDF / PASSWORD / PIN
+  ###########################################################################
+
+  - id: py-weak-kdf
+    message: "Weak PBKDF2 iteration count"
+    severity: WARNING
+    languages: [python]
+    patterns:
+      - pattern: |
+          hashlib.pbkdf2_hmac($ALG, $PWD, $SALT, $ITER)
+      - metavariable-comparison:
+          metavariable: $ITER
+          comparison: $ITER < 100000
+
+  - id: py-pin-derived-key
+    message: "Key derived from likely low-entropy PIN"
+    severity: ERROR
+    languages: [python]
+    patterns:
+      - pattern: |
+          hashlib.pbkdf2_hmac($ALG, $PIN, $SALT, $ITER)
+      - pattern-regex: "(?i)(pin|code|otp|recovery)"
+
+  ###########################################################################
+  # CAPABILITIES
+  ###########################################################################
+
+  - id: py-logging-sensitive
+    message: "Logging sensitive data"
+    severity: WARNING
+    languages: [python]
+    patterns:
+      - pattern: |
+          print($DATA)
+      - pattern-regex: "(?i)(password|secret|token|key|plaintext|decrypted)"
+
+  - id: py-breakglass-flag
+    message: "Environment flag may disable encryption"
+    severity: ERROR
+    languages: [python]
+    patterns:
+      - pattern: |
+          if os.environ.get($FLAG):
+            $BODY
+      - pattern-regex: "(?i)(DISABLE_ENCRYPTION|BYPASS_E2EE|PLAINTEXT_MODE|DEBUG_DECRYPT)"
+
+  - id: py-debug-endpoint-flask
+    message: "Debug/admin endpoint may expose decrypted data"
+    severity: WARNING
+    languages: [python]
+    patterns:
+      - pattern: |
+          @app.route($ROUTE)
+          def $FUNC():
+              if $COND:
+                  return $BODY
+      - pattern-regex: "(?i)(debug|admin|support|internal|dump)"
+
+  ###########################################################################
+  # JOINS
+  ###########################################################################
+
+  - id: py-decrypt-then-log
+    message: "Decrypted plaintext logged — backdoor"
+    severity: CRITICAL
+    languages: [python]
+    patterns:
+      - pattern-inside: |
+          $PLAINTEXT = $DECRYPT($CIPHERTEXT, ...)
+          print($PLAINTEXT)
+      - pattern-regex: "(?i)(decrypt|aes|cipher)"

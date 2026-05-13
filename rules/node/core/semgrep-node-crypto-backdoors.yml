@@ -1,0 +1,315 @@
+rules:
+  ###########################################################################
+  # CRYPTO ASSETS
+  ###########################################################################
+
+  - id: node-crypto-key-material
+    message: "Potential crypto key material stored in RAM"
+    severity: WARNING
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-either:
+          - pattern: |
+              const $KEY = crypto.createSecretKey($BUF, ...);
+          - pattern: |
+              const $KEY = crypto.createCipheriv($ALG, $BUF, $IV);
+          - pattern: |
+              const $KEY = crypto.createDecipheriv($ALG, $BUF, $IV);
+          - pattern: |
+              const $KEY = crypto.generateKeyPairSync($TYPE, ...);
+          - pattern: |
+              const $KEY = crypto.generateKeySync($TYPE, ...);
+    metadata:
+      category: crypto.asset
+      tags: [crypto.key]
+
+  - id: node-crypto-hardcoded-key
+    message: "Hardcoded crypto key or secret — key escrow via source control"
+    severity: ERROR
+    languages: [javascript, typescript]
+    patterns:
+      - pattern: |
+          const $KEY = "<...>";
+      - metavariable-pattern:
+          metavariable: $KEY
+          pattern: /key|secret|token|jwt|hmac/i
+    metadata:
+      category: crypto.storage
+      tags: [crypto.key, crypto.hardcoded]
+
+  - id: node-crypto-env-key
+    message: "Crypto key loaded from environment — check for logging/exposure and key reuse"
+    severity: WARNING
+    languages: [javascript, typescript]
+    patterns:
+      - pattern: |
+          const $KEY = process.env.$ENV;
+      - metavariable-pattern:
+          metavariable: $ENV
+          pattern: /KEY|SECRET|TOKEN|JWT|HMAC/i
+    metadata:
+      category: crypto.storage
+      tags: [crypto.key, crypto.env]
+
+  ###########################################################################
+  # KDF / PIN / PASSWORD-DERIVED KEYS (ESCROW)
+  ###########################################################################
+
+  - id: node-weak-kdf-pin
+    message: "Key derived from likely low-entropy PIN — potential E2EE escrow"
+    severity: ERROR
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-either:
+          - pattern: |
+              crypto.pbkdf2($PIN, $SALT, $ITER, $LEN, $ALG, ...)
+          - pattern: |
+              crypto.pbkdf2Sync($PIN, $SALT, $ITER, $LEN, $ALG)
+          - pattern: |
+              crypto.scrypt($PIN, $SALT, $LEN, ...)
+          - pattern: |
+              crypto.scryptSync($PIN, $SALT, $LEN, ...)
+      - pattern-inside: |
+          const $PIN = req.body.$FIELD;
+      - metavariable-pattern:
+          metavariable: $FIELD
+          pattern: /pin|code|otp|pincode/i
+    metadata:
+      category: crypto.kdf
+      tags: [crypto.kdf.low_entropy, crypto.key_wrapped_by_pin]
+
+  - id: node-weak-kdf-params
+    message: "Weak KDF parameters — offline brute-force of wrapped keys is feasible"
+    severity: WARNING
+    languages: [javascript, typescript]
+    patterns:
+      - pattern: |
+          crypto.pbkdf2($PWD, $SALT, $ITER, $LEN, $ALG, ...)
+      - metavariable-comparison:
+          metavariable: $ITER
+          comparison: $ITER < 100000
+    metadata:
+      category: crypto.kdf
+      tags: [crypto.kdf.weak]
+
+  ###########################################################################
+  # CAPABILITIES: MEMORY / DEBUG / LOGGING / FLAGS
+  ###########################################################################
+
+  - id: node-memory-dump
+    message: "Memory dump capability — dangerous if crypto keys exist"
+    severity: WARNING
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-either:
+          - pattern: |
+              v8.getHeapSnapshot()
+          - pattern: |
+              process.memoryUsage()
+          - pattern: |
+              fs.readFile('/proc/' + $PID + '/mem', ...)
+    metadata:
+      category: capability.memory
+      tags: [capability.memory_read]
+
+  - id: node-debug-endpoint
+    message: "Debug/admin endpoint — may expose decrypted data or keys"
+    severity: WARNING
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-either:
+          - pattern: |
+              app.get($ROUTE, (req, res) => {
+                if ($COND) {
+                  $BODY;
+                }
+              })
+          - pattern: |
+              router.get($ROUTE, async (req, res) => {
+                if ($COND) {
+                  $BODY;
+                }
+              })
+      - metavariable-pattern:
+          metavariable: $ROUTE
+          pattern: /debug|admin|support|impersonate|dump|internal/i
+    metadata:
+      category: capability.debug
+      tags: [capability.debug_endpoint]
+
+  - id: node-logging-decrypted-data
+    message: "Potential logging of decrypted data or secrets — log-based backdoor"
+    severity: WARNING
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-either:
+          - pattern: |
+              console.log($DATA)
+          - pattern: |
+              logger.$LEVEL($DATA)
+      - metavariable-pattern:
+          metavariable: $DATA
+          pattern: /password|secret|token|key|plaintext|decrypted/i
+    metadata:
+      category: capability.logging
+      tags: [capability.logging, backdoor.log_exposure]
+
+  - id: node-breakglass-flag
+    message: "Break-glass / disable-encryption flag — crypto can be bypassed by config"
+    severity: ERROR
+    languages: [javascript, typescript]
+    patterns:
+      - pattern: |
+          if (process.env.$FLAG) {
+            $BODY;
+          }
+      - metavariable-pattern:
+          metavariable: $FLAG
+          pattern: /DISABLE_ENCRYPTION|BYPASS_E2EE|DEBUG_DECRYPT|PLAINTEXT_MODE/i
+    metadata:
+      category: capability.flag
+      tags: [capability.breakglass, backdoor.config]
+
+  ###########################################################################
+  # JWT / TOKEN KEYS (REUSE / EXPOSURE)
+  ###########################################################################
+
+  - id: node-jwt-signing-key
+    message: "JWT signing key — check for reuse, logging, or exposure"
+    severity: WARNING
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-either:
+          - pattern: |
+              jwt.sign($PAYLOAD, $KEY, ...)
+          - pattern: |
+              jwt.verify($TOKEN, $KEY, ...)
+    metadata:
+      category: crypto.jwt
+      tags: [crypto.key, crypto.jwt]
+
+  - id: node-jwt-key-logged
+    message: "JWT signing key or token logged — effective backdoor"
+    severity: ERROR
+    languages: [javascript, typescript]
+    patterns:
+      - pattern: |
+          console.log($X)
+      - metavariable-pattern:
+          metavariable: $X
+          pattern: /jwt|token|bearer|authorization/i
+    metadata:
+      category: capability.logging
+      tags: [capability.logging, backdoor.jwt]
+
+  ###########################################################################
+  # KEY REUSE
+  ###########################################################################
+
+  - id: node-key-reuse-encrypt-sign
+    message: "Same key used for encryption and signing — downgrade/backdoor risk"
+    severity: WARNING
+    languages: [javascript, typescript]
+    patterns:
+      - pattern: |
+          const $KEY = $EXPR;
+          ...
+          crypto.createCipheriv($ALG, $KEY, $IV);
+          ...
+          crypto.sign($SIGNALG, $DATA, $KEY);
+    metadata:
+      category: crypto.reuse
+      tags: [crypto.key_reuse]
+
+  ###########################################################################
+  # JOINS: ACTUAL BACKDOOR COMPOSITIONS
+  ###########################################################################
+
+  - id: node-crypto-memory-join
+    message: "Crypto key in scope of memory dump capability — effective backdoor"
+    severity: CRITICAL
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-inside: |
+          {
+            const $KEY = crypto.createSecretKey($BUF, ...);
+            ...
+            v8.getHeapSnapshot();
+          }
+    metadata:
+      category: backdoor.composed
+      tags: [crypto.key, capability.memory_read, backdoor.composed]
+
+  - id: node-crypto-debug-plaintext-join
+    message: "Debug/admin endpoint returns decrypted plaintext — crypto bypass"
+    severity: CRITICAL
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-inside: |
+          app.get($ROUTE, (req, res) => {
+            if ($COND) {
+              const $PLAINTEXT = $DECRYPT_FUNC($CIPHERTEXT, ...);
+              res.send($PLAINTEXT);
+            }
+          })
+      - metavariable-pattern:
+          metavariable: $DECRYPT_FUNC
+          pattern: /decrypt|createDecipher|createDecipheriv/i
+    metadata:
+      category: backdoor.composed
+      tags: [capability.debug_endpoint, backdoor.crypto_bypass]
+
+  - id: node-pin-escrow-join
+    message: "Long-term key wrapped only by PIN-derived KEK — E2EE escrow backdoor"
+    severity: CRITICAL
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-inside: |
+          async function recoverKeys(req, res) {
+            const $PIN = req.body.$FIELD;
+            const $KEK = crypto.pbkdf2Sync($PIN, $SALT, $ITER, $LEN, $ALG);
+            const $KEYS = $DECRYPT_FUNC($ENCRYPTED_KEYS, $KEK);
+            ...
+          }
+      - metavariable-pattern:
+          metavariable: $FIELD
+          pattern: /pin|code|recovery|pincode/i
+    metadata:
+      category: backdoor.composed
+      tags: [crypto.key_wrapped_by_pin, backdoor.escrow]
+
+  - id: node-breakglass-crypto-join
+    message: "Break-glass flag controls encryption — single config flip disables crypto"
+    severity: CRITICAL
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-inside: |
+          if (process.env.$FLAG) {
+            // plaintext path
+            res.send($PLAINTEXT);
+          } else {
+            const $CIPHERTEXT = $ENCRYPT_FUNC($PLAINTEXT, ...);
+            res.send($CIPHERTEXT);
+          }
+      - metavariable-pattern:
+          metavariable: $FLAG
+          pattern: /DISABLE_ENCRYPTION|BYPASS_E2EE|DEBUG_DECRYPT|PLAINTEXT_MODE/i
+    metadata:
+      category: backdoor.composed
+      tags: [capability.breakglass, backdoor.config]
+
+  - id: node-logging-plaintext-after-decrypt
+    message: "Decrypted plaintext logged — logs become a de facto backdoor"
+    severity: CRITICAL
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-inside: |
+          const $PLAINTEXT = $DECRYPT_FUNC($CIPHERTEXT, ...);
+          console.log($PLAINTEXT);
+      - metavariable-pattern:
+          metavariable: $DECRYPT_FUNC
+          pattern: /decrypt|createDecipher|createDecipheriv/i
+    metadata:
+      category: backdoor.composed
+      tags: [capability.logging, backdoor.log_exposure]
+

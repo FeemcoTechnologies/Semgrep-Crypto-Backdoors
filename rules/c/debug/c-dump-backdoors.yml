@@ -1,0 +1,23 @@
+rules:
+  - id: c-dump-memory-region
+    message: "Custom memory dump function — may expose crypto keys"
+    severity: WARNING
+    languages: [c, cpp]
+    patterns:
+      - pattern: |
+          void $FUNC(void *ptr, size_t len) {
+              for (size_t i = 0; i < len; i++) {
+                  printf("%02x ", ((unsigned char*)ptr)[i]);
+              }
+          }
+      - pattern-regex: "(?i)(dump|memory|debug)"
+
+  - id: c-dump-after-decrypt
+    message: "Memory dump after decryption — backdoor"
+    severity: CRITICAL
+    languages: [c, cpp]
+    patterns:
+      - pattern-inside: |
+          $DECRYPT($CT, $PT, ...);
+          $DUMP($PT, ...);
+      - pattern-regex: "(?i)(decrypt|aes|cipher)"

@@ -1,0 +1,19 @@
+rules:
+  - id: mbedtls-hardcoded-key
+    message: "mbedTLS key hardcoded — critical crypto exposure"
+    severity: ERROR
+    languages: [c, cpp]
+    patterns:
+      - pattern: |
+          unsigned char $KEY[] = "$VALUE";
+      - pattern-regex: "(?i)(key|secret)"
+
+  - id: mbedtls-decrypt-log
+    message: "mbedTLS decrypted plaintext logged — backdoor"
+    severity: CRITICAL
+    languages: [c, cpp]
+    patterns:
+      - pattern-inside: |
+          mbedtls_aes_crypt_cbc($CTX, MBEDTLS_AES_DECRYPT, $LEN, $IV, $CT, $PT);
+          printf("%s", $PT);
+      - pattern-regex: "(?i)(decrypt|aes)"

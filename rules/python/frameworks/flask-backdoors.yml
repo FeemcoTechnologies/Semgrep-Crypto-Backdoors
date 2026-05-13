@@ -1,0 +1,32 @@
+rules:
+  - id: flask-debug-route
+    message: "Flask debug/admin route may expose decrypted data"
+    severity: WARNING
+    languages: [python]
+    patterns:
+      - pattern: |
+          @app.route($ROUTE)
+          def $FUNC():
+              if $COND:
+                  return $BODY
+      - pattern-regex: "(?i)(debug|admin|internal|dump)"
+
+  - id: flask-decrypt-return
+    message: "Flask route returns decrypted plaintext — crypto bypass"
+    severity: CRITICAL
+    languages: [python]
+    patterns:
+      - pattern-inside: |
+          @app.route($ROUTE)
+          def $FUNC():
+              $PT = $DECRYPT($CT, ...)
+              return $PT
+      - pattern-regex: "(?i)(decrypt|aes|cipher)"
+
+  - id: flask-debug-mode
+    message: "Flask debug mode enabled — may expose internal state"
+    severity: WARNING
+    languages: [python]
+    patterns:
+      - pattern: |
+          app.run(debug=True)

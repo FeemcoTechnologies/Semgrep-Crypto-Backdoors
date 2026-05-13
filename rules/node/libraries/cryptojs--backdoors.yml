@@ -1,0 +1,18 @@
+rules:
+  - id: cryptojs-hardcoded-key
+    message: "CryptoJS AES key hardcoded"
+    severity: ERROR
+    languages: [javascript, typescript]
+    patterns:
+      - pattern: |
+          CryptoJS.AES.encrypt($DATA, "$KEY")
+      - pattern-regex: "(?i)(key|secret)"
+
+  - id: cryptojs-decrypt-log
+    message: "CryptoJS decrypted plaintext logged"
+    severity: CRITICAL
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-inside: |
+          const $PT = CryptoJS.AES.decrypt($CT, $KEY).toString(...);
+          console.log($PT);

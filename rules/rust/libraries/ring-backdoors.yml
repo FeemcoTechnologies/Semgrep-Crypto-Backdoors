@@ -1,0 +1,19 @@
+rules:
+  - id: ring-hardcoded-key
+    message: "ring::aead key hardcoded — critical crypto exposure"
+    severity: ERROR
+    languages: [rust]
+    patterns:
+      - pattern: |
+          let $K = LessSafeKey::new(UnboundKey::new($ALG, b"$KEY").unwrap());
+      - pattern-regex: "(?i)(key|secret)"
+
+  - id: ring-decrypt-log
+    message: "ring decrypted plaintext logged — backdoor"
+    severity: CRITICAL
+    languages: [rust]
+    patterns:
+      - pattern-inside: |
+          let $PT = $KEY.open_in_place($NONCE, $AAD, $CT).unwrap();
+          println!("{:?}", $PT);
+      - pattern-regex: "(?i)(open|decrypt)"

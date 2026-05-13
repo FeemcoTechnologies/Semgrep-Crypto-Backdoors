@@ -1,0 +1,26 @@
+rules:
+  - id: fiber-debug-route
+    message: "Fiber debug/admin route may expose decrypted data"
+    severity: WARNING
+    languages: [go]
+    patterns:
+      - pattern: |
+          app.Get($ROUTE, func(c *fiber.Ctx) error {
+              if $COND {
+                  return c.SendString($BODY)
+              }
+              return nil
+          })
+      - pattern-regex: "(?i)(debug|admin|internal|dump)"
+
+  - id: fiber-decrypt-return
+    message: "Fiber route returns decrypted plaintext — crypto bypass"
+    severity: CRITICAL
+    languages: [go]
+    patterns:
+      - pattern-inside: |
+          app.Get($ROUTE, func(c *fiber.Ctx) error {
+              $PT := $DECRYPT($CT, ...)
+              return c.SendString($PT)
+          })
+      - pattern-regex: "(?i)(decrypt|aes|cipher)"

@@ -1,0 +1,18 @@
+rules:
+  - id: pynacl-secretbox-hardcoded-key
+    message: "PyNaCl SecretBox key hardcoded"
+    severity: ERROR
+    languages: [python]
+    patterns:
+      - pattern: |
+          nacl.secret.SecretBox(b"$KEY")
+      - pattern-regex: "(?i)(key|secret)"
+
+  - id: pynacl-decrypt-log
+    message: "PyNaCl decrypted plaintext logged"
+    severity: CRITICAL
+    languages: [python]
+    patterns:
+      - pattern-inside: |
+          $PT = box.decrypt($CT)
+          print($PT)

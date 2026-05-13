@@ -1,0 +1,28 @@
+rules:
+  - id: django-secret-key-hardcoded
+    message: "Django SECRET_KEY hardcoded — critical crypto asset exposure"
+    severity: ERROR
+    languages: [python]
+    patterns:
+      - pattern: |
+          SECRET_KEY = "$VALUE"
+      - pattern-regex: "(?i)(secret|key)"
+
+  - id: django-debug-true
+    message: "Django DEBUG=True — may expose decrypted data in error pages"
+    severity: WARNING
+    languages: [python]
+    patterns:
+      - pattern: |
+          DEBUG = True
+
+  - id: django-view-decrypt-return
+    message: "Django view returns decrypted plaintext — crypto bypass"
+    severity: CRITICAL
+    languages: [python]
+    patterns:
+      - pattern-inside: |
+          def $VIEW(request):
+              $PT = $DECRYPT($CT, ...)
+              return HttpResponse($PT)
+      - pattern-regex: "(?i)(decrypt|aes|cipher)"

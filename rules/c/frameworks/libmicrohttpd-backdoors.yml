@@ -1,0 +1,12 @@
+rules:
+  - id: microhttpd-debug-handler
+    message: "libmicrohttpd handler exposes decrypted data"
+    severity: CRITICAL
+    languages: [c, cpp]
+    patterns:
+      - pattern-inside: |
+          int $FUNC(void *cls, struct MHD_Connection *connection, const char *url, ...) {
+              $PT = $DECRYPT($CT, ...);
+              return MHD_create_response_from_buffer($LEN, $PT, ...);
+          }
+      - pattern-regex: "(?i)(decrypt|aes|cipher)"

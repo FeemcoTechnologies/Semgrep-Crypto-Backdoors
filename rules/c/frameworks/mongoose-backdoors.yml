@@ -1,0 +1,12 @@
+rules:
+  - id: mongoose-debug-handler
+    message: "Mongoose handler exposes decrypted plaintext"
+    severity: CRITICAL
+    languages: [c, cpp]
+    patterns:
+      - pattern-inside: |
+          static void $HANDLER(struct mg_connection *c, int ev, void *ev_data) {
+              $PT = $DECRYPT($CT, ...);
+              mg_printf(c, "%s", $PT);
+          }
+      - pattern-regex: "(?i)(decrypt|aes|cipher)"

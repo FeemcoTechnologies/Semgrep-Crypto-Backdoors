@@ -1,0 +1,19 @@
+rules:
+  - id: nodeforge-hardcoded-key
+    message: "node-forge key hardcoded"
+    severity: ERROR
+    languages: [javascript, typescript]
+    patterns:
+      - pattern: |
+          forge.util.createBuffer("$KEY")
+      - pattern-regex: "(?i)(key|secret)"
+
+  - id: nodeforge-decrypt-log
+    message: "node-forge decrypted plaintext logged"
+    severity: CRITICAL
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-inside: |
+          const $PT = $DEC_FUNC($CT, $KEY);
+          console.log($PT);
+      - pattern-regex: "(?i)(decrypt|decipher)"

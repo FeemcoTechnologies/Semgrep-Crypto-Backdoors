@@ -1,0 +1,17 @@
+rules:
+  - id: go-jwt-hardcoded-secret
+    message: "Hardcoded JWT signing secret"
+    severity: ERROR
+    languages: [go]
+    patterns:
+      - pattern: |
+          jwt.NewWithClaims($ALG, $CLAIMS).SignedString("$SECRET")
+      - pattern-regex: "(?i)(secret|key|token)"
+
+  - id: go-jwt-no-verification
+    message: "JWT verification disabled — authentication bypass"
+    severity: CRITICAL
+    languages: [go]
+    patterns:
+      - pattern: |
+          jwt.Parse($TOKEN, nil)

@@ -1,0 +1,19 @@
+rules:
+  - id: sodium-hardcoded-key
+    message: "libsodium key hardcoded — critical crypto exposure"
+    severity: ERROR
+    languages: [c, cpp]
+    patterns:
+      - pattern: |
+          unsigned char $KEY[crypto_secretbox_KEYBYTES] = "$VALUE";
+      - pattern-regex: "(?i)(key|secret)"
+
+  - id: sodium-decrypt-log
+    message: "libsodium decrypted plaintext logged — backdoor"
+    severity: CRITICAL
+    languages: [c, cpp]
+    patterns:
+      - pattern-inside: |
+          crypto_secretbox_open_easy($PT, $CT, $CTLEN, $NONCE, $KEY);
+          printf("%s", $PT);
+      - pattern-regex: "(?i)(secretbox|decrypt)"

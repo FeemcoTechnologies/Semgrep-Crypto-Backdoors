@@ -1,0 +1,25 @@
+rules:
+  - id: fastify-debug-route
+    message: "Fastify debug/admin route may expose decrypted data"
+    severity: WARNING
+    languages: [javascript, typescript]
+    patterns:
+      - pattern: |
+          fastify.get($ROUTE, async (req, reply) => {
+            if ($COND) {
+              return $BODY;
+            }
+          })
+      - pattern-regex: "(?i)(debug|admin|internal|dump)"
+
+  - id: fastify-decrypt-return
+    message: "Fastify route returns decrypted plaintext — crypto bypass"
+    severity: CRITICAL
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-inside: |
+          fastify.get($ROUTE, async (req, reply) => {
+            const $PT = $DECRYPT($CT, ...);
+            return $PT;
+          })
+      - pattern-regex: "(?i)(decrypt|decipher)"

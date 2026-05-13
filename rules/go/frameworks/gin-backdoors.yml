@@ -1,0 +1,25 @@
+rules:
+  - id: gin-debug-route
+    message: "Gin debug/admin route may expose decrypted data"
+    severity: WARNING
+    languages: [go]
+    patterns:
+      - pattern: |
+          r.GET($ROUTE, func(c *gin.Context) {
+              if $COND {
+                  $BODY
+              }
+          })
+      - pattern-regex: "(?i)(debug|admin|internal|dump)"
+
+  - id: gin-decrypt-return
+    message: "Gin route returns decrypted plaintext — crypto bypass"
+    severity: CRITICAL
+    languages: [go]
+    patterns:
+      - pattern-inside: |
+          r.GET($ROUTE, func(c *gin.Context) {
+              $PT := $DECRYPT($CT, ...)
+              c.String(200, $PT)
+          })
+      - pattern-regex: "(?i)(decrypt|aes|cipher)"

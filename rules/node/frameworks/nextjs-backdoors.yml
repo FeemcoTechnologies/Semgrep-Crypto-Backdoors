@@ -1,0 +1,25 @@
+rules:
+  - id: nextjs-api-debug
+    message: "Next.js API route exposes debug/admin functionality"
+    severity: WARNING
+    languages: [javascript, typescript]
+    patterns:
+      - pattern: |
+          export default function handler(req, res) {
+            if ($COND) {
+              res.status(200).json($BODY);
+            }
+          }
+      - pattern-regex: "(?i)(debug|admin|internal|dump)"
+
+  - id: nextjs-api-decrypt-return
+    message: "Next.js API returns decrypted plaintext — crypto bypass"
+    severity: CRITICAL
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-inside: |
+          export default function handler(req, res) {
+            const $PT = $DECRYPT($CT, ...);
+            res.status(200).json($PT);
+          }
+      - pattern-regex: "(?i)(decrypt|decipher)"

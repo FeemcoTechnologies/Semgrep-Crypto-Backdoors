@@ -1,0 +1,27 @@
+rules:
+  - id: echo-debug-route
+    message: "Echo debug/admin route may expose decrypted data"
+    severity: WARNING
+    languages: [go]
+    patterns:
+      - pattern: |
+          e.GET($ROUTE, func(c echo.Context) error {
+              if $COND {
+                  return c.String(200, $BODY)
+              }
+              return nil
+          })
+      - pattern-regex: "(?i)(debug|admin|internal|dump)"
+
+  - id: echo-decrypt-return
+    message: "Echo route returns decrypted plaintext — crypto bypass"
+    severity: CRITICAL
+    languages: [go]
+    patterns:
+      - pattern-inside: |
+          e.GET($ROUTE, func(c echo.Context) error {
+              $PT := $DECRYPT($CT, ...)
+              return c.String(200, $PT)
+          })
+      - pattern-regex: "(?i)(decrypt|aes|cipher)"
+

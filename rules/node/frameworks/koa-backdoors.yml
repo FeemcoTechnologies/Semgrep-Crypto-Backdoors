@@ -1,0 +1,25 @@
+rules:
+  - id: koa-debug-route
+    message: "Koa debug/admin route may expose decrypted data"
+    severity: WARNING
+    languages: [javascript, typescript]
+    patterns:
+      - pattern: |
+          router.get($ROUTE, async (ctx) => {
+            if ($COND) {
+              ctx.body = $BODY;
+            }
+          })
+      - pattern-regex: "(?i)(debug|admin|internal|dump)"
+
+  - id: koa-decrypt-return
+    message: "Koa route returns decrypted plaintext — crypto bypass"
+    severity: CRITICAL
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-inside: |
+          router.get($ROUTE, async (ctx) => {
+            const $PT = $DECRYPT($CT, ...);
+            ctx.body = $PT;
+          })
+      - pattern-regex: "(?i)(decrypt|decipher)"

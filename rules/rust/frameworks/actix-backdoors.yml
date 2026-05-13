@@ -1,0 +1,27 @@
+rules:
+  - id: actix-debug-route
+    message: "Actix debug/admin route may expose decrypted data"
+    severity: WARNING
+    languages: [rust]
+    patterns:
+      - pattern: |
+          #[get($ROUTE)]
+          async fn $FUNC() -> impl Responder {
+              if $COND {
+                  $BODY
+              }
+          }
+      - pattern-regex: "(?i)(debug|admin|internal|dump)"
+
+  - id: actix-decrypt-return
+    message: "Actix handler returns decrypted plaintext — crypto bypass"
+    severity: CRITICAL
+    languages: [rust]
+    patterns:
+      - pattern-inside: |
+          #[get($ROUTE)]
+          async fn $FUNC() -> impl Responder {
+              let $PT = $DECRYPT($CT, ...);
+              HttpResponse::Ok().body($PT)
+          }
+      - pattern-regex: "(?i)(decrypt|open|decrypt_in_place)"

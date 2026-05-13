@@ -1,0 +1,146 @@
+rules:
+  ###########################################################################
+  # CRYPTO ASSETS
+  ###########################################################################
+
+  - id: rust-crypto-key-type
+    message: "Potential crypto key type in scope"
+    severity: WARNING
+    languages: [rust]
+    patterns:
+      - pattern-either:
+          - pattern: |
+              let $K: Key<$ALG> = $EXPR;
+          - pattern: |
+              let $K: LessSafeKey = $EXPR;
+          - pattern: |
+              let $K: SecretKey = $EXPR;
+          - pattern: |
+              let $K: Keypair = $EXPR;
+      - pattern-regex: "(?i)(key|secret|kek|hmac|jwt)"
+
+  - id: rust-crypto-array-key
+    message: "Fixed-size byte array likely used as key"
+    severity: WARNING
+    languages: [rust]
+    patterns:
+      - pattern: |
+          let $K: [u8; $N] = $EXPR;
+      - pattern-regex: "(?i)(key|secret|kek|hmac|jwt)"
+
+  - id: rust-crypto-hardcoded-key
+    message: "Hardcoded key/secret — key escrow via source control"
+    severity: ERROR
+    languages: [rust]
+    patterns:
+      - pattern: |
+          let $K = b"$VAL";
+      - pattern-regex: "(?i)(key|secret|token|jwt|hmac)"
+
+  - id: rust-crypto-env-key
+    message: "Key loaded from environment"
+    severity: WARNING
+    languages: [rust]
+    patterns:
+      - pattern: |
+          let $K = std::env::var($NAME).unwrap();
+      - pattern-regex: "(?i)(KEY|SECRET|TOKEN|JWT|HMAC)"
+
+  ###########################################################################
+  # KDF / PASSWORD / PIN
+  ###########################################################################
+
+  - id: rust-weak-kdf-pbkdf2
+    message: "Key derived via PBKDF2 — check entropy and iteration count"
+    severity: WARNING
+    languages: [rust]
+    patterns:
+      - pattern: |
+          pbkdf2::derive($ALG, $ITER, $SALT, $PWD.as_bytes(), &mut $OUT);
+
+  - id: rust-weak-kdf-params
+    message: "Weak PBKDF2 iteration count"
+    severity: WARNING
+    languages: [rust]
+    patterns:
+      - pattern: |
+          pbkdf2::derive($ALG, $ITER, $SALT, $PWD.as_bytes(), &mut $OUT);
+      - metavariable-comparison:
+          metavariable: $ITER
+          comparison: $ITER < 100000
+
+  - id: rust-weak-kdf-pin
+    message: "Key derived from likely low-entropy PIN/password"
+    severity: ERROR
+    languages: [rust]
+    patterns:
+      - pattern: |
+          pbkdf2::derive($ALG, $ITER, $SALT, $PWD.as_bytes(), &mut $OUT);
+      - pattern-regex: "(?i)(pin|code|password|passphrase|recovery)"
+
+  ###########################################################################
+  # CAPABILITIES
+  ###########################################################################
+
+  - id: rust-memory-proc-mem
+    message: "Reads from /proc/*/mem — memory dump capability"
+    severity: WARNING
+    languages: [rust]
+    patterns:
+      - pattern: |
+          std::fs::read("/proc/self/mem").unwrap();
+
+  - id: rust-logging-plaintext
+    message: "Logging sensitive data"
+    severity: WARNING
+    languages: [rust]
+    patterns:
+      - pattern-either:
+          - pattern: |
+              println!("{:?}", $DATA);
+          - pattern: |
+              println!("{}", $DATA);
+          - pattern: |
+              log::info!("{:?}", $DATA);
+          - pattern: |
+              tracing::info!("{:?}", $DATA);
+      - pattern-regex: "(?i)(password|secret|token|key|plaintext|decrypted)"
+
+  - id: rust-breakglass-flag
+    message: "Environment flag may disable encryption"
+    severity: ERROR
+    languages: [rust]
+    patterns:
+      - pattern: |
+          if std::env::var($FLAG).is_ok() {
+              $BODY
+          }
+      - pattern-regex: "(?i)(DISABLE_ENCRYPTION|BYPASS_E2EE|PLAINTEXT_MODE|DEBUG_DECRYPT)"
+
+  ###########################################################################
+  # JOINS
+  ###########################################################################
+
+  - id: rust-crypto-logging-after-decrypt
+    message: "Decrypted plaintext logged — backdoor"
+    severity: CRITICAL
+    languages: [rust]
+    patterns:
+      - pattern-inside: |
+          let $PLAINTEXT = $DECRYPT($CIPHERTEXT, $KEY);
+          println!("{:?}", $PLAINTEXT);
+      - pattern-regex: "(?i)(decrypt|open|decrypt_in_place)"
+
+  - id: rust-breakglass-crypto-join
+    message: "Env flag controls plaintext vs encrypted path"
+    severity: CRITICAL
+    languages: [rust]
+    patterns:
+      - pattern-inside: |
+          if std::env::var($FLAG).is_ok() {
+              $SEND($PLAINTEXT);
+          } else {
+              let $CIPHERTEXT = $ENCRYPT($PLAINTEXT, $KEY);
+              $SEND($CIPHERTEXT);
+          }
+      - pattern-regex: "(?i)(DISABLE_ENCRYPTION|BYPASS_E2EE|PLAINTEXT_MODE|DEBUG_DECRYPT)"

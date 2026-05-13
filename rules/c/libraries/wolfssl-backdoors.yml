@@ -1,0 +1,19 @@
+rules:
+  - id: wolfssl-hardcoded-key
+    message: "wolfSSL key hardcoded — critical crypto exposure"
+    severity: ERROR
+    languages: [c, cpp]
+    patterns:
+      - pattern: |
+          byte $KEY[] = "$VALUE";
+      - pattern-regex: "(?i)(key|secret)"
+
+  - id: wolfssl-decrypt-log
+    message: "wolfSSL decrypted plaintext logged — backdoor"
+    severity: CRITICAL
+    languages: [c, cpp]
+    patterns:
+      - pattern-inside: |
+          wc_AesCbcDecrypt($CTX, $PT, $CT, $LEN);
+          printf("%s", $PT);
+      - pattern-regex: "(?i)(decrypt|aes)"

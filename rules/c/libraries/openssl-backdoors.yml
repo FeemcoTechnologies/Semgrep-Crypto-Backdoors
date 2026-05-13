@@ -1,0 +1,30 @@
+rules:
+  - id: openssl-hardcoded-key
+    message: "OpenSSL key material hardcoded — critical crypto exposure"
+    severity: ERROR
+    languages: [c, cpp]
+    patterns:
+      - pattern: |
+          const unsigned char $KEY[] = "$VALUE";
+      - pattern-regex: "(?i)(key|secret|aes|rsa)"
+
+  - id: openssl-evp-decrypt-log
+    message: "OpenSSL decrypted plaintext logged — backdoor"
+    severity: CRITICAL
+    languages: [c, cpp]
+    patterns:
+      - pattern-inside: |
+          EVP_DecryptUpdate($CTX, $PT, $LEN, $CT, $CTLEN);
+          printf("%s", $PT);
+      - pattern-regex: "(?i)(decrypt|EVP_Decrypt)"
+
+  - id: openssl-low-entropy-kdf
+    message: "OpenSSL PBKDF2 with weak iteration count"
+    severity: WARNING
+    languages: [c, cpp]
+    patterns:
+      - pattern: |
+          PKCS5_PBKDF2_HMAC($PWD, $PWD_LEN, $SALT, $SALT_LEN, $ITER, $MD, $KEY_LEN, $OUT);
+      - metavariable-comparison:
+          metavariable: $ITER
+          comparison: $ITER < 100000

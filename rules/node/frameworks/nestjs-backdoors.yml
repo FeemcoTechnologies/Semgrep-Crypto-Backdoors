@@ -1,0 +1,27 @@
+rules:
+  - id: nestjs-debug-endpoint
+    message: "NestJS controller exposes debug/admin route"
+    severity: WARNING
+    languages: [typescript]
+    patterns:
+      - pattern: |
+          @Get($ROUTE)
+          $METHOD() {
+            if ($COND) {
+              return $BODY;
+            }
+          }
+      - pattern-regex: "(?i)(debug|admin|internal|dump)"
+
+  - id: nestjs-decrypt-return
+    message: "NestJS controller returns decrypted plaintext — crypto bypass"
+    severity: CRITICAL
+    languages: [typescript]
+    patterns:
+      - pattern-inside: |
+          @Get($ROUTE)
+          $METHOD() {
+            const $PT = $DECRYPT($CT, ...);
+            return $PT;
+          }
+      - pattern-regex: "(?i)(decrypt|decipher)"

@@ -1,0 +1,136 @@
+rules:
+  ###########################################################################
+  # CRYPTO ASSETS
+  ###########################################################################
+
+  - id: c-crypto-key-buffer
+    message: "Potential crypto key buffer in RAM"
+    severity: WARNING
+    languages: [c, cpp]
+    patterns:
+      - pattern-either:
+          - pattern: |
+              unsigned char $KEY[...];
+          - pattern: |
+              uint8_t $KEY[...];
+          - pattern: |
+              std::array<uint8_t, $N> $KEY;
+      - pattern-regex: "(?i)(key|secret|kek|hmac|jwt)"
+
+  - id: c-crypto-hardcoded-key
+    message: "Hardcoded crypto key or secret"
+    severity: ERROR
+    languages: [c, cpp]
+    patterns:
+      - pattern: |
+          const char $KEY[] = "$VALUE";
+      - pattern-regex: "(?i)(key|secret|token|jwt|hmac)"
+
+  - id: c-crypto-env-key
+    message: "Crypto key loaded from environment"
+    severity: WARNING
+    languages: [c, cpp]
+    patterns:
+      - pattern: |
+          char *$KEY = getenv($NAME);
+      - pattern-regex: "(?i)(KEY|SECRET|TOKEN|JWT|HMAC)"
+
+  ###########################################################################
+  # KDF
+  ###########################################################################
+
+  - id: c-weak-kdf-params
+    message: "Weak PBKDF2 iteration count"
+    severity: WARNING
+    languages: [c, cpp]
+    patterns:
+      - pattern: |
+          PKCS5_PBKDF2_HMAC($PWD, $PWD_LEN, $SALT, $SALT_LEN, $ITER, $MD, $KEY_LEN, $OUT);
+      - metavariable-comparison:
+          metavariable: $ITER
+          comparison: $ITER < 100000
+
+  ###########################################################################
+  # CAPABILITIES
+  ###########################################################################
+
+  - id: c-memory-dump-proc-mem
+    message: "/proc/*/mem access — memory dump capability"
+    severity: WARNING
+    languages: [c, cpp]
+    patterns:
+      - pattern: |
+          open("/proc/$PID/mem", $FLAGS);
+
+  - id: c-memory-dump-ptrace
+    message: "ptrace attach — memory read capability"
+    severity: WARNING
+    languages: [c, cpp]
+    patterns:
+      - pattern: |
+          ptrace(PTRACE_ATTACH, $PID, $ADDR, $DATA);
+
+  - id: c-logging-plaintext
+    message: "Logging sensitive data"
+    severity: WARNING
+    languages: [c, cpp]
+    patterns:
+      - pattern-either:
+          - pattern: |
+              printf("%s", $BUF);
+          - pattern: |
+              fprintf($FD, "%s", $BUF);
+      - pattern-regex: "(?i)(password|secret|token|key|plaintext|decrypted)"
+
+  - id: c-breakglass-flag
+    message: "Environment flag may disable encryption"
+    severity: ERROR
+    languages: [c, cpp]
+    patterns:
+      - pattern: |
+          if (getenv($FLAG)) {
+            $BODY;
+          }
+      - pattern-regex: "(?i)(DISABLE_ENCRYPTION|BYPASS_E2EE|PLAINTEXT_MODE|DEBUG_DECRYPT)"
+
+  ###########################################################################
+  # JOINS
+  ###########################################################################
+
+  - id: c-crypto-memory-join
+    message: "Crypto key buffer in scope of memory dump — effective backdoor"
+    severity: CRITICAL
+    languages: [c, cpp]
+    patterns:
+      - pattern-inside: |
+          {
+            unsigned char $KEY[...];
+            ...
+            int $FD = open("/proc/self/mem", $FLAGS);
+            write($FD, $BUF, $LEN);
+          }
+      - pattern-regex: "(?i)(key|secret|kek)"
+
+  - id: c-crypto-breakglass-join
+    message: "Env flag controls plaintext vs encrypted path"
+    severity: CRITICAL
+    languages: [c, cpp]
+    patterns:
+      - pattern-inside: |
+          if (getenv($FLAG)) {
+            $SEND($PLAINTEXT);
+          } else {
+            $ENCRYPT_FUNC($PLAINTEXT, $KEY, ...);
+            $SEND($CIPHERTEXT);
+          }
+      - pattern-regex: "(?i)(DISABLE_ENCRYPTION|BYPASS_E2EE|PLAINTEXT_MODE|DEBUG_DECRYPT)"
+
+  - id: c-crypto-logging-after-decrypt
+    message: "Decrypted plaintext logged — backdoor"
+    severity: CRITICAL
+    languages: [c, cpp]
+    patterns:
+      - pattern-inside: |
+          $DECRYPT_FUNC($CIPHERTEXT, $PLAINTEXT, ...);
+          printf("%s", $PLAINTEXT);
+      - pattern-regex: "(?i)(decrypt|AES_decrypt|EVP_Decrypt)"
